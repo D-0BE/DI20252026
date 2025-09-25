@@ -11,6 +11,8 @@ function actualizarContador() {
   setTimeout(() => spanContador.classList.remove("changed"), 350);
   efectoColorDelContador();
 }
+
+
 function efectoColorDelContador() {
   if(contador > 8) {
     spanContador.style.color = "green";
@@ -19,7 +21,6 @@ function efectoColorDelContador() {
   } else if(contador > 3) {
     spanContador.style.color = "red";
   }
-
 }
 
 btnMas.addEventListener("click", () => {

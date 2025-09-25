@@ -61,6 +61,14 @@ main{ padding:1rem; max-width:1100px; margin:0 auto; }
   color: var(--accent);
 }
 
+.contador.rojo {
+  color: #dc3545;
+}
+
+.contador.verde {
+  color: #28a745;
+}
+
 .btn.redondeado{ border-radius:999px; }
 .btn-mas{ border-color:#cfe; }
 .btn-menos{ border-color:#fec; }

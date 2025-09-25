@@ -7,10 +7,14 @@ const btnReset = document.getElementById("btn-reset");
 const inputArchivo = document.getElementById("input-archivo");
 const tpl = document.getElementById("tpl-persona");
 
+
+
 // --------- Utilidades ---------
+
 function normalizaNombre(s) {
   return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
 }
+
 
 function renderPersona(nombre, valor = 10) {
   const node = tpl.content.firstElementChild.cloneNode(true);
@@ -19,12 +23,22 @@ function renderPersona(nombre, valor = 10) {
   const span = node.querySelector(".contador");
   span.textContent = valor;
   span.dataset.valor = String(valor);
+  actualizarColorContador(span, valor);
   return node;
 }
 
 function bump(el) {
   el.classList.add("bump");
   setTimeout(() => el.classList.remove("bump"), 160);
+}
+
+function actualizarColorContador(spanElement, valor) {
+  spanElement.classList.remove("rojo", "verde");
+  if (valor <= 5) {
+    spanElement.classList.add("rojo");
+  } else {
+    spanElement.classList.add("verde");
+  }
 }
 
 // Render completo desde estado
@@ -107,9 +121,12 @@ lista.addEventListener("click", (ev) => {
   if (btn.classList.contains("btn-mas")) valor += 0.1;
   if (btn.classList.contains("btn-menos")) valor -= 0.1;
 
+  valor = Math.max(0, Math.min(10, valor)); // Limita el num max = 10, y el min = 0.
+
   estado.set(nombre, valor);
   span.dataset.valor = String(valor);
-  span.textContent = valor;
+  span.textContent = valor.toFixed(1);   // Limita los decimales a 1.
+  actualizarColorContador(span, valor);
   bump(span);
 });
 
