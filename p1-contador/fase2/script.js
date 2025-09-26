@@ -4,6 +4,7 @@ const lista = document.getElementById("lista");
 const estadoUI = document.getElementById("estado");
 const btnCargar = document.getElementById("btn-cargar-nombres");
 const btnReset = document.getElementById("btn-reset");
+const btnDeath = document.getElementById("btn-death")
 const inputArchivo = document.getElementById("input-archivo");
 const tpl = document.getElementById("tpl-persona");
 
@@ -105,22 +106,18 @@ async function cargarDesdeArchivoLocal(file) {
 }
 
 // --------- Interacción ---------
-// Delegación: un solo listener para todos los botones
-lista.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button");
-  if (!btn) return;
-  const card = btn.closest(".persona");
-  if (!card) return;
+// Variables para controlar la repetición automática
+let intervaloRepeticion = null;
+let tiempoInicial = null;
 
+function actualizarContador(btn, card, increment) {
   const nombre = card.dataset.nombre;
   if (!estado.has(nombre)) return;
 
   const span = card.querySelector(".contador");
   let valor = Number(span.dataset.valor || "10");
 
-  if (btn.classList.contains("btn-mas")) valor += 0.1;
-  if (btn.classList.contains("btn-menos")) valor -= 0.1;
-
+  valor += increment;
   valor = Math.max(0, Math.min(10, valor)); // Limita el num max = 10, y el min = 0.
 
   estado.set(nombre, valor);
@@ -128,12 +125,84 @@ lista.addEventListener("click", (ev) => {
   span.textContent = valor.toFixed(1);   // Limita los decimales a 1.
   actualizarColorContador(span, valor);
   bump(span);
+}
+
+function iniciarRepeticion(btn, card, increment) {
+  // Primer cambio inmediato
+  actualizarContador(btn, card, increment);
+  
+  // Iniciar repetición después de 300ms
+  tiempoInicial = setTimeout(() => {
+    intervaloRepeticion = setInterval(() => {
+      actualizarContador(btn, card, increment);
+    }, 100); // Repetir cada 100ms
+  }, 300);
+}
+
+function detenerRepeticion() {
+  if (intervaloRepeticion) {
+    clearInterval(intervaloRepeticion);
+    intervaloRepeticion = null;
+  }
+  if (tiempoInicial) {
+    clearTimeout(tiempoInicial);
+    tiempoInicial = null;
+  }
+}
+
+// Eventos para mousedown (iniciar repetición)
+lista.addEventListener("mousedown", (ev) => {
+  const btn = ev.target.closest("button");
+  if (!btn) return;
+  const card = btn.closest(".persona");
+  if (!card) return;
+
+  // Prevenir comportamiento por defecto para evitar selección de texto
+  ev.preventDefault();
+
+  let increment = 0;
+  if (btn.classList.contains("btn-mas")) increment = 0.1;
+  if (btn.classList.contains("btn-menos")) increment = -0.1;
+  
+  if (increment !== 0) {
+    iniciarRepeticion(btn, card, increment);
+  }
+});
+
+// Eventos para mouseup y mouseleave (detener repetición)
+lista.addEventListener("mouseup", detenerRepeticion);
+lista.addEventListener("mouseleave", detenerRepeticion);
+
+// Mantener el evento click como fallback
+lista.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button");
+  if (!btn) return;
+  
+  // Solo procesar si no hay repetición activa
+  if (!intervaloRepeticion && !tiempoInicial) {
+    const card = btn.closest(".persona");
+    if (!card) return;
+
+    let increment = 0;
+    if (btn.classList.contains("btn-mas")) increment = 0.1;
+    if (btn.classList.contains("btn-menos")) increment = -0.1;
+    
+    if (increment !== 0) {
+      actualizarContador(btn, card, increment);
+    }
+  }
 });
 
 btnReset.addEventListener("click", () => {
   for (const n of estado.keys()) estado.set(n, 10);
   renderLista();
   setEstado("Todos los contadores han sido reiniciados a 10.");
+});
+
+btnDeath.addEventListener("click", () => {
+  for (const n of estado.keys()) estado.set(n, 0);
+  renderLista();
+  setEstado("Has matado a la clase :(");
 });
 
 btnCargar.addEventListener("click", async () => {
