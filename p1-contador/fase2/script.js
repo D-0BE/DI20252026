@@ -1,5 +1,7 @@
 // Estado simple en memoria: { nombre: valor }
 const estado = new Map();
+// Estado para selección múltiple
+const seleccionados = new Set();
 const lista = document.getElementById("lista");
 const estadoUI = document.getElementById("estado");
 const btnCargar = document.getElementById("btn-cargar-nombres");
@@ -25,6 +27,12 @@ function renderPersona(nombre, valor = 10) {
   span.textContent = valor;
   span.dataset.valor = String(valor);
   actualizarColorContador(span, valor);
+  
+  // Aplicar selección si está seleccionada
+  if (seleccionados.has(nombre)) {
+    node.classList.add("seleccionado");
+  }
+  
   return node;
 }
 
@@ -40,6 +48,47 @@ function actualizarColorContador(spanElement, valor) {
   } else {
     spanElement.classList.add("verde");
   }
+}
+
+// --------- Funciones de selección múltiple ---------
+function toggleSeleccion(nombre) {
+  if (seleccionados.has(nombre)) {
+    seleccionados.delete(nombre);
+  } else {
+    seleccionados.add(nombre);
+  }
+}
+
+function actualizarVisualizacionSeleccion(card, nombre) {
+  if (seleccionados.has(nombre)) {
+    card.classList.add("seleccionado");
+  } else {
+    card.classList.remove("seleccionado");
+  }
+}
+
+function actualizarSeleccionados(increment) {
+  if (seleccionados.size === 0) return;
+  
+  seleccionados.forEach(nombre => {
+    if (!estado.has(nombre)) return;
+    
+    let valor = estado.get(nombre);
+    valor += increment;
+    valor = Math.max(0, Math.min(10, valor));
+    
+    estado.set(nombre, valor);
+    
+    // Actualizar la visualización
+    const card = document.querySelector(`[data-nombre="${nombre}"]`);
+    if (card) {
+      const span = card.querySelector(".contador");
+      span.dataset.valor = String(valor);
+      span.textContent = valor.toFixed(1);
+      actualizarColorContador(span, valor);
+      bump(span);
+    }
+  });
 }
 
 // Render completo desde estado
@@ -111,6 +160,13 @@ let intervaloRepeticion = null;
 let tiempoInicial = null;
 
 function actualizarContador(btn, card, increment) {
+  // Si hay selecciones múltiples, actualizar todas
+  if (seleccionados.size > 0) {
+    actualizarSeleccionados(increment);
+    return;
+  }
+  
+  // Si no hay selección múltiple, comportamiento normal
   const nombre = card.dataset.nombre;
   if (!estado.has(nombre)) return;
 
@@ -135,8 +191,8 @@ function iniciarRepeticion(btn, card, increment) {
   tiempoInicial = setTimeout(() => {
     intervaloRepeticion = setInterval(() => {
       actualizarContador(btn, card, increment);
-    }, 100); // Repetir cada 100ms
-  }, 300);
+    }, 150); // Repetir cada 100ms
+  }, 500);
 }
 
 function detenerRepeticion() {
@@ -176,20 +232,46 @@ lista.addEventListener("mouseleave", detenerRepeticion);
 // Mantener el evento click como fallback
 lista.addEventListener("click", (ev) => {
   const btn = ev.target.closest("button");
-  if (!btn) return;
+  const card = ev.target.closest(".persona");
   
-  // Solo procesar si no hay repetición activa
-  if (!intervaloRepeticion && !tiempoInicial) {
-    const card = btn.closest(".persona");
-    if (!card) return;
-
-    let increment = 0;
-    if (btn.classList.contains("btn-mas")) increment = 0.1;
-    if (btn.classList.contains("btn-menos")) increment = -0.1;
-    
-    if (increment !== 0) {
-      actualizarContador(btn, card, increment);
+  // Si se hizo clic en un botón, manejar el contador
+  if (btn && card) {
+    // Solo procesar si no hay repetición activa
+    if (!intervaloRepeticion && !tiempoInicial) {
+      let increment = 0;
+      if (btn.classList.contains("btn-mas")) increment = 0.1;
+      if (btn.classList.contains("btn-menos")) increment = -0.1;
+      
+      if (increment !== 0) {
+        actualizarContador(btn, card, increment);
+      }
     }
+    return;
+  }
+  
+  // Si se hizo clic en la tarjeta pero no en un botón, manejar selección
+  if (card && !btn) {
+    const nombre = card.dataset.nombre;
+    if (nombre) {
+      toggleSeleccion(nombre);
+      actualizarVisualizacionSeleccion(card, nombre);
+      
+      // Actualizar mensaje de estado
+      if (seleccionados.size > 0) {
+        setEstado(`${seleccionados.size} alumno(s) seleccionado(s). Los botones +/- afectarán a todos los seleccionados.`);
+      } else {
+        setEstado("");
+      }
+    }
+  }
+});
+
+// Evento para limpiar selección con Escape
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && seleccionados.size > 0) {
+    seleccionados.clear();
+    renderLista();
+    setEstado("Selección limpiada.");
   }
 });
 
